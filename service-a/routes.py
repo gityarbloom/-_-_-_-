@@ -1,4 +1,5 @@
 from fastapi import APIRouter, File, UploadFile
+from redis_model import RedisQueueAndCache
 import json
 
 
@@ -12,10 +13,10 @@ def say_hello():
 
 @router.post("/send_json")
 async def send_json(file: UploadFile = File(...)):
-    str_file = await file.read()
-    data = json.loads(str_file.decode("utf-8"))
-    
-
+    bin_file = await file.read()
+    data_list = json.loads(bin_file.decode("utf-8"))["data_qualities"]["quality"]
+    redis = RedisQueueAndCache()
+    redis.redis_queue_push("tryning_list", data_list)
 
 
 # @router.post("/send_json_in_body")

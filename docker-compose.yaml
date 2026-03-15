@@ -1,11 +1,80 @@
 services:
+
+
   redis:
-    image: redis:7-aline
+    image: redis:7-alpine
+    container_name: redis
     ports:
       - "6379:6379"
     volumes:
-      - redis-volume:app/data/:ro
+      - redis-volume:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+
+  kafka:
+    image: confluentinc/cp-kafka:7.8.3
+    container_name: kafka
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_KRAFT_MODE: 'true'
+      CLUSTER_ID: '1L6g7nGhU-eAKfL--X25wo'
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,EXTERNAL://0.0.0.0:29092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_LOG_DIRS: /tmp/kraft-combined-logs
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+    volumes:
+      - kafka_kraft:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD", "kafka-broker-api-version", "--bootstrap.servers", "localhost:9092"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+
+  service-a:
+    build: service-a/
+    container_name: service-a
+    ports:
+      - "8200:8200"
     environment:
       host: redis
       port: "6379"
-    restart: unless-stopped
+    depends_on:
+      - redis
+      - service-b
+
+
+  service-b:
+    build: service-b/
+    container_name: service-b
+    ports:
+      - "8210:8210"
+    environment:
+      host: redis
+      port: "6379"
+      kafka_boots_etc: kafka:9092
+    depends_on:
+      - kafka
+
+
+
+
+volumes:
+  redis-volume:
