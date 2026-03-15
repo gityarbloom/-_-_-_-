@@ -6,7 +6,7 @@ import json
 router = APIRouter()
 
 
-@router.get("/say_hello")
+@router.get("/")
 def say_hello():
     return "HELLO! 👋👋"
 
@@ -17,6 +17,7 @@ async def send_json(file: UploadFile = File(...)):
     data_list = json.loads(bin_file.decode("utf-8"))["data_qualities"]["quality"]
     redis = RedisQueueAndCache()
     redis.redis_queue_push("tryning_list", data_list)
+    return "Success!"
 
 
 # @router.post("/send_json_in_body")

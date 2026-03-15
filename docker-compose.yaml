@@ -78,3 +78,4 @@ services:
 
 volumes:
   redis-volume:
+  kafka_kraft:

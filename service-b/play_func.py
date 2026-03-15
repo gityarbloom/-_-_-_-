@@ -26,3 +26,4 @@ def play_svc_b(queue_name: str):
     for not_data in redis.redis_queue_pull(queue_name):
         count += 1
         kafka.publish_to_kafka(queue_name, not_data, count)
+    return "Success!"
