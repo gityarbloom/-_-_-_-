@@ -1,0 +1,11 @@
+services:
+  redis:
+    image: redis:7-aline
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-volume:app/data/:ro
+    environment:
+      host: redis
+      port: "6379"
+    restart: unless-stopped
